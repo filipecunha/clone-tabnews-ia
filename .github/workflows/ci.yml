@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-format:
+    name: ESLint e Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        # HUSKY=0 impede o script "prepare" de instalar os git hooks no CI.
+        run: npm ci
+        env:
+          HUSKY: "0"
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier (verificação de formatação)
+        run: npm run format:check
